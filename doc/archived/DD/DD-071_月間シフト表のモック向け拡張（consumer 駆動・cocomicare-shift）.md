@@ -2,7 +2,7 @@
 
 | 作成日 | 更新日 | ステータス | 補足 |
 |--------|--------|-----------|------|
-| 2026-12-08 | 2026-12-08 | 検討中 | consumer 駆動（cocomicare-shift DD-002）。要件正本は cocomicare-shift `doc/DD/DD-002/sdk-requirements.md` CS1〜CS18。子DDの範囲は consumer の仕様確認待ち |
+| 2026-12-08 | 2026-12-09 | 見送り | consumer が画面モック（cocomicare-shift DD-002）を見送り、別に作った HTML モック v0.6 を画面の基準にした（同 DD-003・D-003）。子DDは起こしていない。SDK への要求は consumer が表を実装する DD で v0.6 に照らして見直し、要るものは新しい親DDで受ける |
 
 > アプローチ: 標準（親DD・管理用。子DDごとにアプローチを決める）
 > リスク: なし（認可・DBスキーマ・外部I/F・機密情報に触れない。共同編集の通信・サーバーは変えない見込み）
@@ -44,7 +44,7 @@ Evidence Level: standard
 
 ## 決定事項
 
-（consumer の仕様確認の後に書く）
+見送り（ログの 2026-12-09）。子DD（DD-071-1〜6）は起こさない。本DDの番号は consumer の記録から参照されているので、削除せずに残す。
 
 ## 子DD（起票予定）
 
@@ -89,3 +89,9 @@ Evidence Level: standard
 ### 2026-12-08
 - DD作成。cocomicare-shift のセッションから、alpha.25（HEAD `f1f7ca1`）を読むだけで調べて起票した。spreadjs のコードは変えていない
 - CS1 の根拠はコードで確かめた（`packages/grid/src/mount/lifecycle.ts:437-450`・`packages/grid/src/undo-stack.ts:230-236`）。実機では確かめていない
+
+### 2026-12-09
+- 見送り（ユーザーの指示で見直した）。consumer は spreadjs で画面モックを作る計画（cocomicare-shift DD-002）を見送り、別に作った全 14 画面の HTML モック v0.6 を画面の基準にした（同 DD-003・D-003）。本DDの目的（モックの月間シフト表を作れるようにする）と、子DDの範囲を決める仕様確認（同 DD-002 の論点 4）がなくなった。コードは変えていない
+- consumer は spreadjs を使い続ける（同 D-002）。v0.6 は本DDの想定より多くを表に求める（十字ガイド・閲覧と絞込・職員の並替・下端の集計行・日別の時間軸など）ので、要求は consumer が最初に表を実装する DD で CS1〜18 を出発点に見直す。要るものが出たら、そのとき新しい親DDを起こす（本DDを再開しない）
+- 要件正本は cocomicare-shift の `doc/archived/DD/DD-002/sdk-requirements.md` に移った。CS1（`setRows` が Undo に積まれる）は v0.6 でも個人集計・日ごとの集計で同じ問題になる見込みで、上の根拠は次の親DDで使える
+- 削除せずに見送りで残す: consumer の記録（cocomicare-shift の DD-001 のレビュー記録・DD-002・D-003）が「spreadjs DD-071」を参照しており、番号が別のDDに使われると取り違える

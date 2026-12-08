@@ -6,7 +6,6 @@
 
 | DD | 件名 | ステータス | 補足 |
 |----|------|-----------|------|
-| DD-071 | 月間シフト表のモック向け拡張（consumer 駆動・cocomicare-shift） | 検討中 | consumer 駆動（cocomicare-shift DD-002）。要件正本は cocomicare-shift `doc/DD/DD-002/sdk-requirements.md` CS1〜CS18。子DDの範囲は consumer の仕様確認待ち |
 | DD-051 | Beta移行計画の見直し | 検討中 | 論点1（Tier 1 IME を Microsoft IME のみ）はユーザー決定済み。論点2〜10 は Human Spec Gate 待ち |
 | DD-042 | 固定境界の見出し文字切れ | 検討中 | DD-039 の Manual Gate M1（実機での見え方）を 2026-09-04 に後追い実施して観測した現象。DD-039 が「実機で不自然だった場合は別 DD で扱う」と明記していた分岐の実行。**未着手（起票のみ）** |
 
@@ -14,6 +13,7 @@
 
 | DD | 件名 | ステータス | 理由 |
 |----|------|-----------|------|
+| DD-071 | 月間シフト表のモック向け拡張（consumer 駆動・cocomicare-shift） | 見送り | consumer が画面モック（cocomicare-shift DD-002）を見送り、別に作った HTML モック v0.6 を画面の基準にした（同 DD-003・D-003）。子DDは起こしていない。SDK への要求は consumer が表を実装する DD で v0.6 に照らして見直し、要るものは新しい親DDで受ける |
 | DD-049-1 | 変更者の可視化 | 見送り | consumer（広島 DD-005）は H3 を「作らない・変更履歴で見せる」で確定し SDK 側の着手要望なし（ユーザー判断 2026-09-12）。再要望時は本DDの論点表を土台に再起票 |
 
 ## 完了済み
