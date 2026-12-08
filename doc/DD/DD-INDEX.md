@@ -6,6 +6,7 @@
 
 | DD | 件名 | ステータス | 補足 |
 |----|------|-----------|------|
+| DD-071 | 月間シフト表のモック向け拡張（consumer 駆動・cocomicare-shift） | 検討中 | consumer 駆動（cocomicare-shift DD-002）。要件正本は cocomicare-shift `doc/DD/DD-002/sdk-requirements.md` CS1〜CS18。子DDの範囲は consumer の仕様確認待ち |
 | DD-051 | Beta移行計画の見直し | 検討中 | 論点1（Tier 1 IME を Microsoft IME のみ）はユーザー決定済み。論点2〜10 は Human Spec Gate 待ち |
 | DD-042 | 固定境界の見出し文字切れ | 検討中 | DD-039 の Manual Gate M1（実機での見え方）を 2026-09-04 に後追い実施して観測した現象。DD-039 が「実機で不自然だった場合は別 DD で扱う」と明記していた分岐の実行。**未着手（起票のみ）** |
 
