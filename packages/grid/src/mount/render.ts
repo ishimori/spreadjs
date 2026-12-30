@@ -16,7 +16,7 @@ import { expandRangeToMerges, singleCell } from '@nanairo-sheet/selection';
 import type { CellRange } from '@nanairo-sheet/selection';
 
 import { createCanvasLayout } from '../canvas-layout';
-import type { GridScaffold } from '../dom-scaffold';
+import { fillBaseCanvas, type GridScaffold } from '../dom-scaffold';
 import type { PlacementConfig } from '../editor-placement';
 import type { GridBackend } from '../grid-backend';
 import type { LoadMetrics } from '../initial-load-metrics';
@@ -293,6 +293,7 @@ export function createRender(deps: RenderDeps): MountRender {
     viewportWidth = Math.max(0, Math.floor(stage.clientWidth));
     viewportHeight = Math.max(0, Math.floor(stage.clientHeight));
     provisionCanvas(baseCanvas, baseCtx);
+    fillBaseCanvas(baseCtx);
     provisionCanvas(overlayCanvas, overlayCtx);
     baseLayer?.textCache.clear();
     // DPR・Web font 変更で行分割キャッシュが消える → 折り返し行数が変わりうるため自動行高を再計算する（D5 ③相当）。

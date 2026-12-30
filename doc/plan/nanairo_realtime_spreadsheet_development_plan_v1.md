@@ -1151,6 +1151,7 @@ Dirty flag例：
 
 ### 12.5 文字描画
 
+- base Canvas は不透過（`alpha: false`）にする。Chrome は透過する Canvas の文字に ClearType を使わず、DOM の文字より細くかすれて見えるため（DD-072）。不透過の Canvas は確保した直後が真っ黒なので、確保のたびと描画の初めに全面をセルの背景色で塗る。overlay は base に重ねるため透過のままとする。
 - font、文字列、列幅、wrap条件をキーに測定結果をキャッシュする。
 - 同一フレームで`measureText`を繰り返さない。
 - セルclipを適用し、隣接セルへはみ出さない。

@@ -4,6 +4,8 @@
 // #int-overlay/#int-scroller/#int-spacer 構造（§13.1: DOM viewport〔native scroll〕＋ spacer ＋ viewport 同サイズ
 // 固定 Canvas）を Facade が動的に生成する。常駐 textarea・競合 badge は integration-editor が stage 上へ生成する。
 
+import { DEFAULT_BASE_COLORS } from '@nanairo-sheet/render';
+
 export interface GridScaffold {
   readonly stage: HTMLDivElement;
   readonly baseCanvas: HTMLCanvasElement;
@@ -16,12 +18,24 @@ export interface GridScaffold {
   dispose(): void;
 }
 
-function require2dContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
-  const ctx = canvas.getContext('2d');
+function require2dContext(canvas: HTMLCanvasElement, settings?: CanvasRenderingContext2DSettings): CanvasRenderingContext2D {
+  const ctx = canvas.getContext('2d', settings);
   if (ctx === null) {
     throw new Error('@nanairo-sheet/grid: Canvas 2D コンテキストを取得できません');
   }
   return ctx;
+}
+
+/**
+ * base canvas の全面をセルの背景色で塗る（DD-072）。不透過の canvas は、確保した直後（大きさを変えた直後も）は真っ黒になる。
+ * 最初の描画まで（共同編集では接続を待つ間も）黒い面を見せないよう、確保のたびに呼ぶ。
+ */
+export function fillBaseCanvas(ctx: CanvasRenderingContext2D): void {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = DEFAULT_BASE_COLORS.cellBackground;
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
 }
 
 /** container 内へ stage（position:relative）＋ base/overlay canvas ＋ scroller>spacer を構築する。 */
@@ -61,13 +75,18 @@ export function buildScaffold(container: HTMLElement): GridScaffold {
   stage.appendChild(scroller);
   container.appendChild(stage);
 
+  // DD-072: base は不透過にする。Chrome は透過する canvas の文字に ClearType を使わず、DOM の文字より細くかすれて見えるため。
+  // overlay は base に重ねるので透過のまま。
+  const baseCtx = require2dContext(baseCanvas, { alpha: false });
+  fillBaseCanvas(baseCtx);
+
   return {
     stage,
     baseCanvas,
     overlayCanvas,
     scroller,
     spacer,
-    baseCtx: require2dContext(baseCanvas),
+    baseCtx,
     overlayCtx: require2dContext(overlayCanvas),
     dispose: () => {
       stage.remove();

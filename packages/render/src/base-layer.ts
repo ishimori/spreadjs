@@ -886,7 +886,10 @@ export function createBaseLayer(deps: BaseLayerDeps): BaseLayer {
   return {
     textCache,
     draw(frame) {
-      ctx.clearRect(0, 0, frame.viewportWidth, frame.viewportHeight);
+      // DD-072: 描画先は不透過なので、消すのではなくセルの背景色で塗る。実画素の端数にある境目では clip の縁が半端に塗られ、
+      // 下の色が透ける。1px 広く塗り、表示の大きさを実画素へ丸めた余りの画素も覆う。
+      ctx.fillStyle = colors.cellBackground;
+      ctx.fillRect(0, 0, frame.viewportWidth + 1, frame.viewportHeight + 1);
       // 4 象限を描画順（body → left → top → corner）で塗り、固定領域が上に来るようにする。
       const panes = frame.transform.panes();
       drawPane(frame, findPane(panes, 'body'));
