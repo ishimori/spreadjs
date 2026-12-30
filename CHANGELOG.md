@@ -6,13 +6,14 @@
 
 - **成熟度**: Stage 1 は **Experimental `0.x`**。Facade（`grid` / `server-hono`）だけが consumer 公開面。長期後方互換は**非保証**。
 - **破壊的変更**: `0.x` では破壊的変更を許すが、**必ず本 CHANGELOG に記録**する（サイレント破壊の禁止）。「破壊的変更」節に列挙する。
-- **バージョン検出**: package 版（現行 `0.1.0-alpha.25`）と API 版（`GRID_API_VERSION` / `SERVER_HONO_API_VERSION` = `0.1.0-experimental`）の
+- **バージョン検出**: package 版（現行 `0.1.0-alpha.26`）と API 版（`GRID_API_VERSION` / `SERVER_HONO_API_VERSION` = `0.1.0-experimental`）の
   両方で検出可能にする。**API 版は公開シグネチャの契約版**、**package 版は配布物の版**で、対応を本 CHANGELOG に記録する。
 - **配布**: pack tarball closure 方式（決定事項A・ADR-0015）。`scripts/release/build-release.sh` が 10 tarball＋manifest（版数・sha256・
   生成コミット・channel）を生成する。channel は `alpha`（registry 非経由のため dist-tag 相当を manifest 表記で代替）。
 
 | package 版 | channel | API 版（grid / server-hono） | 備考 |
 |---|---|---|---|
+| `0.1.0-alpha.26` | `alpha` | `0.1.0-experimental` | DD-072（cocomicare-shift）。表の文字を同じ画面の DOM の文字と同じ描き方（Windows では ClearType）にする。公開 API・プロトコルは変わらない |
 | `0.1.0-alpha.25` | `alpha` | `0.1.0-experimental` | DD-070-10。入力の確定・貼り付け・Undo・行の操作が表の大きさに比例しなくなった（180 列 × 50,000 行で 1 セルの確定 約 1.6 秒 → 約 3 ms）。公開 API・プロトコルは変わらない |
 | `0.1.0-alpha.24` | `alpha` | `0.1.0-experimental` | DD-070（RM Database の一覧・登録画面）。選択の通知・Ctrl+D／Ctrl+R・数値の列・`getRows`・見出しの印・見せる列の切り替え・見せる行と並び（並べ替え・絞り込みの反映）。プロトコルの welcome に任意の `bootstrapFollows` |
 | `0.1.0-alpha.23` | `alpha` | `0.1.0-experimental` | DD-069（広島 計画策定 K8・K11）。セルごとの背景色（`cellBackgrounds`・`setCellBackgrounds`）と読むだけのセルへの入力の通知（`edit-blocked`・`cells-skipped`） |
@@ -41,6 +42,20 @@
 | `0.1.0-alpha.0` | `alpha` | `0.1.0-experimental` | 初回 Alpha 配布（DD-017） |
 
 ## [Unreleased]
+
+## [0.1.0-alpha.26] - 2026-12-30
+
+DD-072（表の文字を ClearType で描く・cocomicare-shift の指摘から）。
+
+### Fixed
+
+- **表の文字だけが細くかすれて見える問題（grid・render・DD-072）**: 表の本体を描く canvas を透過で作っていたため、Chrome が文字に
+  ClearType を使わず灰色の濃淡だけで描いていた。canvas を不透過にし、同じ画面の DOM の文字と同じ描き方にした（Windows の Chrome で確認。
+  OS やブラウザーが ClearType を使わない環境では見え方は変わらない）。公開 API・プロトコルは変わらず、consumer のコードの変更は要らない
+
+### Changed
+
+- 表の場所は、最初の描画まで（共同編集では接続を待つ間も）セルの背景色の白になる。これまでは後ろのページの背景が見えていた
 
 ## [0.1.0-alpha.25] - 2026-11-20
 
