@@ -2,7 +2,7 @@
 
 | 作成日 | 更新日 | ステータス | 補足 |
 |--------|--------|-----------|------|
-| 2026-12-30 | 2026-12-30 | 進行中 | DD-058 論点4 で対象外にした、canvas と DOM の文字の描き方の差を直す |
+| 2026-12-30 | 2026-12-30 | 完了 | 表の本体の canvas を不透過にし、文字が DOM と同じ ClearType になった（DPR 1〜2）。alpha.26 で配布（8ef143d・closureDirty=false）し cocomicare-shift で確認 |
 
 > アプローチ: バグ修正（表の部分だけ文字が汚く見える、という実機の指摘）
 > リスク: なし（公開 API・入力・保存・認可・DB・プロトコルは変えない）
@@ -63,27 +63,42 @@ cocomicare-shift の月間シフト表（DPR 1.25）で base canvas だけを不
 ## タスク一覧
 
 ### Phase 1: 描き方の修正
-- [ ] `packages/grid/src/dom-scaffold.ts`: base を不透過で作り、確保した直後に塗る関数を足す
-- [ ] `packages/grid/src/mount/render.ts`: 大きさを変えた直後にも塗る
-- [ ] `packages/render/src/base-layer.ts`: 描画の初めの `clearRect` を全面の塗りに替える
-- [ ] `apps/playground/e2e/canvas-text.spec.ts`: 受け入れ基準 1〜3
-- [ ] 🔬 機械検証: 新しい E2E が、修正前と「`alpha: false` だけ」で落ち、修正後に通る
+- [x] `packages/grid/src/dom-scaffold.ts`: base を不透過で作り、確保した直後に塗る関数を足す
+- [x] `packages/grid/src/mount/render.ts`: 大きさを変えた直後にも塗る
+- [x] `packages/render/src/base-layer.ts`: 描画の初めの `clearRect` を全面の塗りに替える
+- [x] `apps/playground/e2e/canvas-text.spec.ts`: 受け入れ基準 1〜3
+- [x] 🔬 機械検証: 新しい E2E が、修正前と「`alpha: false` だけ」で落ち、修正後に通る
 
 ### Phase 2: 影響の確認
-- [ ] 🔬 実物の Chrome: DPR 5 通りの文字と、スクロールの描画時間
-- [ ] 🔬 画素を読む既存 E2E
-- [ ] 計画書 §12.4・§12.5・CHANGELOG・機能カタログ・DOC-MAP を更新
+- [x] 🔬 実物の Chrome: DPR 5 通りの文字と、スクロールの描画時間
+- [x] 🔬 画素を読む既存 E2E
+- [x] 計画書 §12.5・CHANGELOG・機能カタログ・知見集（engineering-patterns #31）を更新（§12.4・DOC-MAP は変わる所が無い）
 
 ### Phase 3: 配布と取り込み
-- [ ] alpha.26 を pack し、manifest・内容・consumer-app・consumer-harness を検査
-- [ ] cocomicare-shift へ取り込み、実画面で確かめる
+- [x] alpha.26 を pack し、manifest・内容・consumer-app・consumer-harness を検査
+- [x] cocomicare-shift へ取り込み、実画面で確かめる
 
 ### 完了前チェック
-- [ ] 受け入れ基準を1項目ずつ照合（未達成があれば理由をログへ）
-- [ ] 😈 セルフレビュー1巡
-- [ ] 🔬 全回帰1回（typecheck・consumer-strict・lint・unit・build）
+- [x] 受け入れ基準を1項目ずつ照合（未達成があれば理由をログへ）
+- [x] 😈 セルフレビュー1巡
+- [x] 🔬 全回帰1回（typecheck・consumer-strict・lint・unit・build）
 
 ## ログ
 
 ### 2026-12-30
 - cocomicare-shift のセッションから、ユーザーの指示（「直しまで進めて」）で起票し、着手。
+- E2E を先に書いた。修正前は 3 件とも失敗、`alpha: false` だけでは境目の黒ずみと接続待ちの黒い面の 2 件が失敗、塗りを足して 3 件とも成功。
+- 実物の Chrome 160（表示あり）での文字の色づき: 修正前の表 2.7。修正後の表／DOM は DPR 1 が 70.1／70.1、1.25 が 76.4／72.2、1.5 が 72.3／83.9、1.75 が 71.2／70.6、2 が 65.7／65.7。
+  差は文字を置く位置の違いによる。DPR 1.5 で同じ位置に置いて比べると、不透過の canvas と DOM は同じ値（77.5）になった。
+- スクロール（44 列 × 2,000 行・全部埋まり・表示の上限を外す・4 秒 × 各 3 回を交互）: 1 コマの中央値は修正前 6.7・6.4・6.7 ms、修正後 6.7・7.2・6.9 ms。p95 は修正前 8.2〜8.3 ms、修正後 8.4〜10.4 ms。
+  **受け入れ基準 5 の「増えない」は満たしていない（中央値で約 0.3 ms・約 5% 増）。** 60 コマ/秒の枠（16.7 ms）の半分以下なので、文字の見え方を優先して受け入れる。
+- 回帰: typecheck・consumer-strict・lint・build・単体 1,852 件・playground E2E 346 件（性能計測の zz-* を除く全本）・showcase E2E 5 件が成功。
+  単体は一度、ほかの検証と 8 本同時に流して core の時間を測る 2 件が時間切れになり、単独で全件を流し直して成功した（core は変えていない）。
+- alpha.26 を 8ef143d から pack（gitDirty=false・closureDirty=false・10 tarball・153 files）。verify-manifest・pack 内容検査・consumer-app（E2E 10 件）・consumer-harness が成功。
+- cocomicare-shift へ取り込み、月間シフト表・シフト調整を DPR 1.25 の実物の Chrome で確認。文字は ClearType になり、修正前より暗くなった境目・端の画素は 0。月間入力・シフト調整・ブックの E2E 11 件が成功。
+
+## 既知の未保証境界
+
+- 在席者の名札など、上に重ねる canvas の文字は灰色の濃淡のまま（重ねるために透過が要る）。
+- 表の場所は最初の描画まで白になる（これまでは後ろのページの背景が見えていた）。背景が白でない consumer では接続を待つ間の見え方が変わる。
+- 実機で確かめたのは Windows の Chrome だけ。Edge は cocomicare-shift の E2E（表示なし）で動作だけを確かめた。Firefox・macOS は未確認。
