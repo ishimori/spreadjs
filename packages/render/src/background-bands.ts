@@ -5,7 +5,9 @@
 // どれも罫線より前に塗る（罫線は base-layer が後から引くので消えない）。色ごとに一度 pane 背景を代入してから候補色を
 // 代入する: Canvas は不正な色の代入を**無視**して直前の色を残すため、不正な色の帯・セルが前の色で塗られるのを防ぐ
 // （不正な色は pane 背景で塗られる＝現行の見た目のまま・DD-036 Codex P2）。
+// 塗る矩形は罫線と同じ実画素の境目へそろえる（DD-074。そろえないと、非整数 DPR で線の隣の画素に色がにじむ）。
 
+import { snapRectToDevice } from './dpi';
 import type { PaneRange, ViewportTransform } from './viewport';
 
 /** 行内でセルごとの背景色を持つセル（DD-069・列 index と CSS color）。grid 側が RowId/ColumnId を描画時に index へ解決して渡す。 */
@@ -26,12 +28,12 @@ export interface BackgroundBandsDeps {
 
 export interface BackgroundBands {
   /** pane 内の指定列を「可視行範囲いっぱいの縦の帯」として 1 列 1 回で塗る（空セルも含む列全体＝列数ぶんの fillRect で足りる）。 */
-  drawColumnBackgrounds(transform: ViewportTransform, pane: PaneRange, paneBackground: string): void;
+  drawColumnBackgrounds(transform: ViewportTransform, dpr: number, pane: PaneRange, paneBackground: string): void;
   /** pane 内の指定行を「可視列範囲いっぱいの横の帯」として 1 行 1 回で塗る。 */
-  drawRowBackgrounds(transform: ViewportTransform, pane: PaneRange, paneBackground: string): void;
+  drawRowBackgrounds(transform: ViewportTransform, dpr: number, pane: PaneRange, paneBackground: string): void;
   /** pane 内のセルごとの背景を塗る。列は pane ごとに切り分ける（固定列と本体の境界で同じセルを二重に塗らない）。 */
-  drawCellBackgrounds(transform: ViewportTransform, pane: PaneRange, paneBackground: string): void;
-  /** 列・行・セルの背景を重ね順どおりに矩形 1 つへ塗る（結合範囲の描き直し・DD-064。背景は左上のセルのもの）。 */
+  drawCellBackgrounds(transform: ViewportTransform, dpr: number, pane: PaneRange, paneBackground: string): void;
+  /** 列・行・セルの背景を重ね順どおりに矩形 1 つへ塗る（結合範囲の描き直し・DD-064。背景は左上のセルのもの）。矩形は呼び出し側がそろえる。 */
   fillLayers(row: number, col: number, x: number, y: number, width: number, height: number, paneBackground: string): void;
 }
 
@@ -47,7 +49,7 @@ export function createBackgroundBands(deps: BackgroundBandsDeps): BackgroundBand
     cellBackgroundsInRow?.(row)?.find((mark) => mark.colIndex === col)?.color;
 
   return {
-    drawColumnBackgrounds(transform, pane, paneBackground) {
+    drawColumnBackgrounds(transform, dpr, pane, paneBackground) {
       if (columnBackground === undefined || isEmptyPane(pane)) {
         return;
       }
@@ -57,12 +59,13 @@ export function createBackgroundBands(deps: BackgroundBandsDeps): BackgroundBand
       for (let col = pane.cols.start; col < pane.cols.end; col += 1) {
         const color = columnBackground(col);
         if (color !== undefined) {
-          const rect = transform.cellRect(pane.rows.start, col);
-          fill(color, paneBackground, rect.x, top, rect.width, height);
+          const cell = transform.cellRect(pane.rows.start, col);
+          const rect = snapRectToDevice({ x: cell.x, y: top, width: cell.width, height }, dpr);
+          fill(color, paneBackground, rect.x, rect.y, rect.width, rect.height);
         }
       }
     },
-    drawRowBackgrounds(transform, pane, paneBackground) {
+    drawRowBackgrounds(transform, dpr, pane, paneBackground) {
       if (rowBackground === undefined || isEmptyPane(pane)) {
         return;
       }
@@ -72,11 +75,13 @@ export function createBackgroundBands(deps: BackgroundBandsDeps): BackgroundBand
       for (let row = pane.rows.start; row < pane.rows.end; row += 1) {
         const color = rowBackground(row);
         if (color !== undefined) {
-          fill(color, paneBackground, left, transform.cellRect(row, pane.cols.start).y, width, transform.cellRect(row, pane.cols.start).height);
+          const cell = transform.cellRect(row, pane.cols.start);
+          const rect = snapRectToDevice({ x: left, y: cell.y, width, height: cell.height }, dpr);
+          fill(color, paneBackground, rect.x, rect.y, rect.width, rect.height);
         }
       }
     },
-    drawCellBackgrounds(transform, pane, paneBackground) {
+    drawCellBackgrounds(transform, dpr, pane, paneBackground) {
       if (cellBackgroundsInRow === undefined || isEmptyPane(pane)) {
         return;
       }
@@ -89,7 +94,7 @@ export function createBackgroundBands(deps: BackgroundBandsDeps): BackgroundBand
           if (mark.colIndex < pane.cols.start || mark.colIndex >= pane.cols.end) {
             continue;
           }
-          const rect = transform.cellRect(row, mark.colIndex);
+          const rect = snapRectToDevice(transform.cellRect(row, mark.colIndex), dpr);
           fill(mark.color, paneBackground, rect.x, rect.y, rect.width, rect.height);
         }
       }

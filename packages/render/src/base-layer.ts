@@ -11,7 +11,7 @@ import { createBackgroundBands, type CellBackgroundMark } from './background-ban
 import { createHeaderLayer, type ColumnGroupMark, type ColumnHeaderMark } from './header-layer';
 import type { ChunkStore } from './chunk-store';
 import { drawBorders, drawHeaderBottomBorder, isPatternBorder, type BorderLayerDeps, type BoundaryBorder } from './border-layer';
-import { deviceLineWidth, normalizeDpr, snapToDevice } from './dpi';
+import { deviceLineWidth, devicePixelAt, normalizeDpr, snapRectToDevice, snapToDevice } from './dpi';
 import { createTextMetricsCache, type TextMetricsCache } from './text-cache';
 import { MAX_LEFT_INFLOW_SCAN, nearestLeftNonEmpty, overflowRightExtent } from './text-overflow';
 import type { CellRect, PaneId, PaneRange, ViewportTransform } from './viewport';
@@ -263,14 +263,6 @@ function findPane(panes: readonly PaneRange[], id: PaneId): PaneRange {
   return found;
 }
 
-/**
- * セルの背景を左の罫線の内側から塗るための余白（CSS px）。DD-073（Codex P2）: 行番号の列を隠した表の左端（x=0）は、上から描き直す
- * 境界線がないので、ちょうど 1 device px 空けて罫線を残す。ほかの列は従来の値のまま（DPR が 1 を超えると罫線に少し重なる）。
- */
-function backgroundLeftInset(x: number, dpr: number): number {
-  return x === 0 ? deviceLineWidth(dpr) : deviceLineWidth(dpr) / dpr;
-}
-
 export function createBaseLayer(deps: BaseLayerDeps): BaseLayer {
   const { ctx, store, headerWidth, headerHeight } = deps;
   const colors = deps.colors ?? DEFAULT_BASE_COLORS;
@@ -454,10 +446,10 @@ export function createBaseLayer(deps: BaseLayerDeps): BaseLayer {
     col: number,
     background: string,
   ): void => {
-    const rect = transform.cellRect(row, col);
-    const inset = deviceLineWidth(dpr) / dpr; // 罫線 1 device px を CSS px へ（罫線を上書きしないための余白）
-    // patternの隙間まで値背景を保つ。solid/無指定は従来のinsetを維持する。
-    const left = isPatternBorder(deps.columnBorder?.(col)) ? 0 : backgroundLeftInset(rect.x, dpr);
+    const rect = snapRectToDevice(transform.cellRect(row, col), dpr); // 右と下は、次のマスとの境の線の手前まで（DD-074）
+    const inset = deviceLineWidth(dpr); // 左と上は、罫線の 1 device px ぶん空ける
+    // 点線・破線の境目は、線の隙間にも値の背景を見せるため空けない。
+    const left = isPatternBorder(deps.columnBorder?.(col)) ? 0 : inset;
     const top = isPatternBorder(deps.rowBorder?.(row)) ? 0 : inset;
     const w = rect.width - left;
     const h = rect.height - top;
@@ -702,7 +694,7 @@ export function createBaseLayer(deps: BaseLayerDeps): BaseLayer {
   const drawCellStatusBackgrounds = (frame: FrameViewport, statuses: PaneStatuses): void => {
     for (const [row, cols] of statuses) {
       for (const [col, level] of cols) {
-        const rect = frame.transform.cellRect(row, col);
+        const rect = snapRectToDevice(frame.transform.cellRect(row, col), frame.dpr);
         setStatusFill(level, 'background');
         ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
       }
@@ -733,10 +725,10 @@ export function createBaseLayer(deps: BaseLayerDeps): BaseLayer {
   ): void => {
     const d = normalizeDpr(dpr);
     const thickness = Math.max(1, Math.round(CELL_STATUS_FRAME_WIDTH * d));
-    const left = Math.round(rect.x * d) + Math.ceil(boundaryPixels(deps.columnBorder?.(boundaries.left), d) / 2);
-    const top = Math.round(rect.y * d) + Math.ceil(boundaryPixels(deps.rowBorder?.(boundaries.top), d) / 2);
-    const right = Math.round((rect.x + rect.width) * d) - Math.floor(boundaryPixels(deps.columnBorder?.(boundaries.right), d) / 2);
-    const bottom = Math.round((rect.y + rect.height) * d) - Math.floor(boundaryPixels(deps.rowBorder?.(boundaries.bottom), d) / 2);
+    const left = devicePixelAt(rect.x, d) + Math.ceil(boundaryPixels(deps.columnBorder?.(boundaries.left), d) / 2);
+    const top = devicePixelAt(rect.y, d) + Math.ceil(boundaryPixels(deps.rowBorder?.(boundaries.top), d) / 2);
+    const right = devicePixelAt(rect.x + rect.width, d) - Math.floor(boundaryPixels(deps.columnBorder?.(boundaries.right), d) / 2);
+    const bottom = devicePixelAt(rect.y + rect.height, d) - Math.floor(boundaryPixels(deps.rowBorder?.(boundaries.bottom), d) / 2);
     const width = right - left;
     const height = bottom - top;
     if (width <= 0 || height <= 0) {
@@ -789,22 +781,23 @@ export function createBaseLayer(deps: BaseLayerDeps): BaseLayer {
       return;
     }
     const { transform, dpr } = frame;
-    const inset = deviceLineWidth(dpr) / dpr;
+    const inset = deviceLineWidth(dpr);
     const clipTop = pane.clip.y;
     const clipBottom = pane.clip.y + pane.clip.height;
     for (const merge of visible) {
       const row = merge.rowStart;
       const col = merge.colStart;
       const rect = mergedCellRect(transform, merge);
-      const left = isPatternBorder(deps.columnBorder?.(col)) ? 0 : backgroundLeftInset(rect.x, dpr);
+      const area = snapRectToDevice(rect, dpr); // 塗る範囲だけを線にそろえる。文字の位置は rect のまま（DD-074）
+      const left = isPatternBorder(deps.columnBorder?.(col)) ? 0 : inset;
       const top = isPatternBorder(deps.rowBorder?.(row)) ? 0 : inset;
-      const width = rect.width - left;
-      const height = rect.height - top;
+      const width = area.width - left;
+      const height = area.height - top;
       if (width <= 0 || height <= 0) {
         continue;
       }
-      const bx = rect.x + left;
-      const by = rect.y + top;
+      const bx = area.x + left;
+      const by = area.y + top;
       // 背景: ふつうのセルと同じ重ね順を範囲の矩形 1 つで再現する（不正な色は Canvas が無視する＝直前の色を引き継がないよう、
       // 色ごとに pane 背景へ戻してから代入する・background-bands.ts と同じ理由）。
       ctx.fillStyle = paneBackground;
@@ -857,9 +850,9 @@ export function createBaseLayer(deps: BaseLayerDeps): BaseLayer {
     ctx.fillStyle = paneBackground;
     ctx.fillRect(pane.clip.x, pane.clip.y, pane.clip.width, pane.clip.height);
     // DD-036 C2・DD-045・DD-069: pane 背景の直後・罫線の前に、列 → 行 → セルの背景（交差は後が勝ち、値ベース書式はさらに上に乗る）。
-    bands.drawColumnBackgrounds(frame.transform, pane, paneBackground);
-    bands.drawRowBackgrounds(frame.transform, pane, paneBackground);
-    bands.drawCellBackgrounds(frame.transform, pane, paneBackground);
+    bands.drawColumnBackgrounds(frame.transform, frame.dpr, pane, paneBackground);
+    bands.drawRowBackgrounds(frame.transform, frame.dpr, pane, paneBackground);
+    bands.drawCellBackgrounds(frame.transform, frame.dpr, pane, paneBackground);
     // DD-060: 状態表示の背景は行背景の後・罫線の前、枠は値の後（文字・バッジより上、選択枠〔overlay〕より下）。
     const statuses = collectPaneStatuses(pane);
     if (statuses !== undefined) {

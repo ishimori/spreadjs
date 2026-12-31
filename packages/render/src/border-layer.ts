@@ -2,7 +2,7 @@
 // DD-064: 結合範囲の中を通る区間は描かない（範囲の外周の線は描く）。
 import type { MergeIndex } from '@nanairo-sheet/selection';
 
-import { normalizeDpr } from './dpi';
+import { devicePixelAt, normalizeDpr } from './dpi';
 import type { ColumnGroupBand, FrameViewport } from './base-layer';
 import type { IndexRange } from './viewport';
 
@@ -28,7 +28,7 @@ export interface BorderLayerDeps {
 export function borderBand(position: number, width: number, dpr: number): { start: number; size: number } {
   const d = normalizeDpr(dpr);
   const pixels = Math.max(1, Math.round(width * d));
-  return { start: (Math.round(position * d) - Math.floor(pixels / 2)) / d, size: pixels / d };
+  return { start: (devicePixelAt(position, d) - Math.floor(pixels / 2)) / d, size: pixels / d };
 }
 
 /** DD-068: 見出しと本文の境界を最後に描き、縦罫線との交点でも太線を連続させる。 */
