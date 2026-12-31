@@ -89,7 +89,7 @@
 | パス | 説明 |
 |------|------|
 | `doc/DD/` | アクティブな設計文書 |
-| `doc/DD/DD-073/` | 行番号の列を隠す（rowHeaders・DD-073）の Codex レビュー（依頼・結果） |
+| `doc/archived/DD/DD-073/` | 行番号の列を隠す（rowHeaders・DD-073）の Codex レビュー（依頼・結果） |
 | `doc/archived/DD/DD-068/` | 見出し下端の太線のPCブラウザー画像と画素検証 |
 | `doc/archived/DD/DD-069/` | セルごとの背景色（cellBackgrounds）と読むだけのセルへの入力の通知（edit-blocked・cells-skipped）の Codex レビュー（依頼・結果）。alpha.23 の引き渡しは release/0.1.0-alpha.23/README.md |
 | `doc/archived/DD/DD-070-1/` | 180 列 × 5,000〜50,000 行の計測（DD-070-1）の Codex レビュー（依頼・結果）。計測の値は DD 本文の「計測結果」。alpha.25 の引き渡しは release/0.1.0-alpha.25/README.md |
