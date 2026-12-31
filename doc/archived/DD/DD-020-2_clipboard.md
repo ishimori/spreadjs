@@ -104,7 +104,7 @@ Evidence Level: full（A区分=L5。OCC 競合マトリクス・TSV fixture 一�
 
 ## 既知の未保証境界（L5・本子DD時点）
 
-- **active cell が画面外にスクロールした状態では clipboard（copy/cut/paste）が発火しない**（Codex P1）: 常駐 textarea を active cell に配置し画面外で隠す仮想スクロール設計（DD-005 §11.3）由来で、**Delete・通常入力を含む全キーボード入力に共通**の既存性質（clipboard の回帰ではない・実測 DIAG で確認）。固定コーナー等の常時可視セルでは発生しない。実害は inert（データ喪失なし）。正しい解消は「keyboard focus 時の active cell scroll-into-view / off-screen でも textarea をフォーカス可能に保つ」＝CG-1 常駐 textarea 資産の変更で、**後続 DD（全キーボード入力の off-screen 対応）を推奨**。
+- （DD-075 で直した）**active cell が画面外にスクロールした状態では clipboard（copy/cut/paste）が発火しない**（Codex P1）: 常駐 textarea を active cell に配置し画面外で隠す仮想スクロール設計（DD-005 §11.3）由来で、**Delete・通常入力を含む全キーボード入力に共通**の既存性質（clipboard の回帰ではない・実測 DIAG で確認）。固定コーナー等の常時可視セルでは発生しない。実害は inert（データ喪失なし）。正しい解消は「keyboard focus 時の active cell scroll-into-view / off-screen でも textarea をフォーカス可能に保つ」＝CG-1 常駐 textarea 資産の変更で、**後続 DD（全キーボード入力の off-screen 対応）を推奨**。
 - **cut/paste の Undo なし**（DD-020-3 で解消・親 Phase 4 で確認）。
 - **paste 後に選択範囲を貼り付け矩形へ拡張しない**（Excel は拡張する。最小実装＝選択/active 不変。将来拡張）。
 - own pending を含む範囲の cut/paste は pending 先行確定で全体 reject されうる（committed 由来 beforeRevision＝単一セル Delete/範囲クリアと同一 OCC 規約・安全側＝サイレント上書きなし）。

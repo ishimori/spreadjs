@@ -17,11 +17,19 @@ import type { EditorEvent } from '@nanairo-sheet/ime';
 import { CELL_TEXT_LINE_HEIGHT } from '@nanairo-sheet/render';
 import type { CellRect, ViewportTransform } from '@nanairo-sheet/render';
 
-import { computeEditorPlacement, computeMergedEditorPlacement, computeWrapEditorHeight, type PlacementConfig } from './editor-placement';
+import {
+  computeEditorPlacement,
+  computeMergedEditorPlacement,
+  computeWrapEditorHeight,
+  parkedEditorRect,
+  type EditorPlacement,
+  type PlacementConfig,
+} from './editor-placement';
 import {
   createImeEditingSession,
   type DivertedDraft,
   type EditingDocumentPort,
+  type EditorChange,
   type ImeEditingSession,
 } from './ime-editing-session';
 import type { VisibleArea } from './popup-placement';
@@ -38,6 +46,9 @@ const EDITOR_Z = '10';
 const BADGE_Z = '12'; // textarea より上（#9: 競合表示を隠さない）
 // DD-055: wrap 列の編集欄を可視域の下端で縮めるときの下限（1 行分＝行の高さ＋上下の枠 2px×2）。
 const WRAP_EDITOR_MIN_HEIGHT = CELL_TEXT_LINE_HEIGHT + 4;
+
+/** DD-075: スクロールで隠れたセルの textarea を、フォーカスを保ったまま見えなくする clip-path。 */
+const PARKED_CLIP = 'inset(100%)';
 
 /** keydown 前段裁定へ渡す素の値（DOM 非依存・DD-020-1 案X＋DD-020-3 Undo/Redo 修飾キー）。 */
 export interface KeydownInterceptInput {
@@ -60,7 +71,7 @@ export interface IntegrationEditorConfig {
   readonly submit: (operation: SetCellsOperation) => OperationId | void;
   readonly layout: GridLayout;
   readonly onPresenceChange?: (update: PresenceUpdate) => void;
-  readonly onChange?: () => void;
+  readonly onChange?: (change: EditorChange) => void;
   /**
    * keydown の前段裁定（DD-020-1 案X・範囲選択）。true=消費（preventDefault し状態機械へ流さない）。
    * mount-controller が Navigation 位相の Shift+矢印（レンジ拡張）等をここで消費する。composition 中は
@@ -218,6 +229,11 @@ export function createIntegrationEditor(config: IntegrationEditorConfig): Integr
       currentClipPath = value;
     }
   };
+  /** DD-075: 対象のセルはあるがスクロールで隠れているときの textarea の置き場所（見えている・指す先が無いときは null）。 */
+  let parked: CellRect | null = null;
+  let parkedCommitTimer: ReturnType<typeof setTimeout> | undefined;
+  /** 変換中・行消失中は、隠れても textarea を直近位置に留める（理由は port.place）。 */
+  const staysInPlace = (): boolean => sessionRef.current?.isComposing() === true || sessionRef.current?.isTargetLost() === true;
   let currentInputFont = CELL_FONT;
   // RC2: 現在 setEditingVisual(true) 中か（Navigation では常に単一行・固定高のまま = 既存挙動を保つ）。
   let editingVisual = false;
@@ -265,6 +281,28 @@ export function createIntegrationEditor(config: IntegrationEditorConfig): Integr
     textarea.style.overflowY = scroll ? 'auto' : 'hidden';
   };
 
+  /**
+   * DD-075: スクロールで隠れたセルの textarea は、消さずに見えなくする。display:none にするとフォーカスが外れ、以降の打鍵が
+   * どこにも届かない（DD-002 §11.3・DD-020-2 の Codex P1）。編集中なら確定する（見えない所で編集を続けさせない）。
+   */
+  function park(rect: CellRect): void {
+    textarea.style.display = 'block';
+    textarea.style.left = `${rect.x}px`;
+    textarea.style.top = `${rect.y}px`;
+    textarea.style.width = `${rect.width}px`;
+    textarea.style.height = `${rect.height}px`;
+    setPlacementClip(PARKED_CLIP);
+    if (parkedCommitTimer === undefined && sessionRef.current?.getPhase() !== 'Navigation') {
+      // commitEdit は IME のイベントと別のタスクから呼ぶ契約。待つ間に打鍵で可視域へ戻ったら確定しない。
+      parkedCommitTimer = setTimeout(() => {
+        parkedCommitTimer = undefined;
+        if (parked !== null) {
+          session.commitEdit();
+        }
+      }, 0);
+    }
+  }
+
   // --- TextareaPort（実 DOM への反映。composition 中は value/selection を書かない・I-3） ---
   const port = {
     getValue: () => textarea.value,
@@ -284,10 +322,13 @@ export function createIntegrationEditor(config: IntegrationEditorConfig): Integr
         // K4 行消失中（isTargetLost）も隠すと focus 中の textarea が display:none → blur → 非 composing 編集は
         // S-H1 で強制 Commit＝即 divert となり「ドラフトは利用者が確定/破棄するまで消さない」契約（親④/D7）が
         // 破れるため、直近位置に留めて編集を継続させる（Fable P2）。
-        const s = sessionRef.current;
-        if (s?.isComposing() !== true && s?.isTargetLost() !== true) {
-          textarea.style.display = 'none';
+        if (!staysInPlace()) {
           badge.style.display = 'none';
+          if (parked === null) {
+            textarea.style.display = 'none'; // 指す先が無い（行・列が無い、幅や高さが 0）→ 打鍵を受けない
+          } else {
+            park(parked);
+          }
         }
         return;
       }
@@ -514,6 +555,16 @@ export function createIntegrationEditor(config: IntegrationEditorConfig): Integr
     }
   }
 
+  /** 可視判定の結果を textarea の矩形（隠れていれば null）にし、隠れたときの置き場所を覚える（DD-075）。 */
+  function resolvePlacement(p: EditorPlacement, placement: PlacementConfig, clip: string): CellRect | null {
+    const hasCell = p.rect.width > 0 && p.rect.height > 0;
+    parked = p.visible || !hasCell ? null : parkedEditorRect(p.rect, placement.viewportWidth, placement.viewportHeight);
+    if (parked === null || staysInPlace()) {
+      setPlacementClip(clip);
+    }
+    return p.visible ? p.rect : null;
+  }
+
   return {
     session,
     pointerdownCell: (cell, options) => {
@@ -550,12 +601,9 @@ export function createIntegrationEditor(config: IntegrationEditorConfig): Integr
           const right = Math.max(0, rect.x + rect.width - clip.x - clip.width);
           const bottom = Math.max(0, rect.y + rect.height - clip.y - clip.height);
           const left = clip.x - rect.x;
-          setPlacementClip(`inset(${top}px ${right}px ${bottom}px ${left}px)`);
-          return p.visible ? p.rect : null;
+          return resolvePlacement(p, placement, `inset(${top}px ${right}px ${bottom}px ${left}px)`);
         }
-        setPlacementClip('');
-        const p = computeEditorPlacement(transform, rowIndex, colIndex, placement);
-        return p.visible ? p.rect : null;
+        return resolvePlacement(computeEditorPlacement(transform, rowIndex, colIndex, placement), placement, '');
       });
       // badge 位置も追従（セル競合 or K4 行消失で表示。targetLost を見ないと rAF ごとに行消失 badge が消える）。
       updateBadge(session.isConflicting() || session.isTargetLost());
@@ -576,6 +624,7 @@ export function createIntegrationEditor(config: IntegrationEditorConfig): Integr
         clearTimeout(settleTimer);
         settleTimer = undefined;
       }
+      clearTimeout(parkedCommitTimer);
       abort.abort();
       textarea.remove();
       badge.remove();

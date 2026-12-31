@@ -10,6 +10,7 @@ import {
   computeEditorPlacement,
   computeWrapEditorHeight,
   MAX_WRAP_EDITOR_HEIGHT,
+  parkedEditorRect,
   type PlacementConfig,
 } from './editor-placement';
 
@@ -194,3 +195,14 @@ describe('computeWrapEditorHeight（DD-055 RC17: wrap 列の編集欄の高さ�
   });
 });
 
+describe('parkedEditorRect（DD-075: 隠れたセルの textarea の置き場所）', () => {
+  it.each([
+    ['左', { x: -300, y: 46, width: 80, height: 22 }, { x: 0, y: 46, width: 80, height: 22 }],
+    ['右', { x: 900, y: 46, width: 80, height: 22 }, { x: VIEW_W - 80, y: 46, width: 80, height: 22 }],
+    ['上', { x: 132, y: -500, width: 80, height: 22 }, { x: 132, y: 0, width: 80, height: 22 }],
+    ['下', { x: 132, y: 5000, width: 80, height: 22 }, { x: 132, y: VIEW_H - 22, width: 80, height: 22 }],
+    ['左（表示域より大きい結合）', { x: -2000, y: 46, width: 900, height: 700 }, { x: 0, y: 0, width: VIEW_W, height: VIEW_H }],
+  ] as const)('%sへ隠れたセルは、表示域の中の近い端に収める', (_name, rect, expected) => {
+    expect(parkedEditorRect(rect, VIEW_W, VIEW_H)).toEqual(expected);
+  });
+});

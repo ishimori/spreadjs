@@ -96,7 +96,7 @@ export interface ImeEditingSessionConfig {
   /** activeCell/editingCell/selection が変わったら Presence を送る。 */
   readonly onPresenceChange?: ((update: PresenceUpdate) => void) | undefined;
   /** 描画/配置の再要求（selection・編集状態・競合が変わったとき）。 */
-  readonly onChange?: (() => void) | undefined;
+  readonly onChange?: ((change: EditorChange) => void) | undefined;
   /**
    * K4（DD-021-2）: commit 時に対象行が削除済みで draft を退避したときの通知（Fable P2: サイレント退避の可視化）。
    * 呼び出し側（mount-controller）が公開 rejected イベント（row-unavailable）・診断へ写像する。
@@ -144,6 +144,12 @@ export interface ImeEditingSession {
    * 別タスクから呼ぶこと（`settleAwaitingFinalInput` と同じ理由）。
    */
   commitEdit(): 'committed' | 'none' | 'composing';
+}
+
+/** 描画/配置の再要求の中身（DD-075）。 */
+export interface EditorChange {
+  /** アクティブセルを可視域へ寄せるか。フォーカスの出入りや、何も起こさないキーでは寄せない（送った表が勝手に戻るため）。 */
+  readonly follow: boolean;
 }
 
 export function createImeEditingSession(config: ImeEditingSessionConfig): ImeEditingSession {
@@ -310,7 +316,7 @@ export function createImeEditingSession(config: ImeEditingSessionConfig): ImeEdi
         // RC1: caret へ改行を挿入 → 実 DOM イベントは発火させず、input が来たのと同じ経路で
         // draft を直接反映する（機械の dispatch は同期・既に完了しているため再入の心配はない）。
         const value = port.insertNewlineAtCaret();
-        applyEffects(machine.dispatch({ type: 'input', value, isComposing: false }));
+        applyEffects(machine.dispatch({ type: 'input', value, isComposing: false }), true);
         break;
       }
     }
@@ -339,7 +345,7 @@ export function createImeEditingSession(config: ImeEditingSessionConfig): ImeEdi
       : `${String(editingTarget.rowId)}|${String(editingTarget.columnId)}|${conflicting()}|${targetLost()}`;
   }
 
-  function applyEffects(effects: readonly Effect[]): void {
+  function applyEffects(effects: readonly Effect[], follow: boolean): void {
     for (const effect of effects) {
       applyEffect(effect);
     }
@@ -347,7 +353,7 @@ export function createImeEditingSession(config: ImeEditingSessionConfig): ImeEdi
     emitPresenceIfChanged();
     // ローカル操作（編集開始/確定等）後の観測状態を基準化する（次の noteServerUpdate が「変化なし」を正しく判定できる）。
     lastServerNoteKey = serverNoteKey();
-    config.onChange?.();
+    config.onChange?.({ follow });
   }
 
   /** 変換確定の直後に留まっていれば、textarea の値を最終 input の代わりに渡す（DD-056・順序B。IME 状態機械は改変しない）。 */
@@ -355,14 +361,26 @@ export function createImeEditingSession(config: ImeEditingSessionConfig): ImeEdi
     if (machine.isComposing() || machine.getPhase() !== 'EditingAwaitFinalInput') {
       return false;
     }
-    applyEffects(machine.dispatch({ type: 'input', value: port.getValue(), isComposing: false }));
+    const before = machine.getActiveCell();
+    const effects = machine.dispatch({ type: 'input', value: port.getValue(), isComposing: false });
+    const after = machine.getActiveCell();
+    // 保留中のクリックで移ったときだけ寄せる。利用者が今打った文字ではないので、確定だけなら表を動かさない（DD-075）。
+    applyEffects(effects, before.row !== after.row || before.col !== after.col);
     return true;
+  }
+
+  /** DD-075: このイベントでアクティブセルを可視域へ寄せるか（移動・編集・クリックは寄せ、選択中の空振りは寄せない）。 */
+  function followsActiveCell(event: EditorEvent, effects: readonly Effect[]): boolean {
+    if (event.type === 'blur' || event.type === 'focus') {
+      return false;
+    }
+    return effects.length > 0 || machine.getPhase() !== 'Navigation';
   }
 
   return {
     handleEvent(event) {
       const effects = machine.dispatch(event);
-      applyEffects(effects);
+      applyEffects(effects, followsActiveCell(event, effects));
       return effects.length > 0;
     },
     settleAwaitingFinalInput,
@@ -374,7 +392,7 @@ export function createImeEditingSession(config: ImeEditingSessionConfig): ImeEdi
       const phase = machine.getPhase();
       if (phase === 'EditingReplace' || phase === 'EditingExisting') {
         // Q-4: 非 composing 編集中の blur は「確定して移動しない」。grid は remoteUpdate を流さないため競合マークは立たず必ず Commit が出る。
-        applyEffects(machine.dispatch({ type: 'blur' }));
+        applyEffects(machine.dispatch({ type: 'blur' }), false);
         return 'committed';
       }
       return settled ? 'committed' : 'none'; // 保留中のクリック・blur があれば settle の時点で確定済み
@@ -407,7 +425,7 @@ export function createImeEditingSession(config: ImeEditingSessionConfig): ImeEdi
       const key = serverNoteKey();
       if (key !== lastServerNoteKey) {
         lastServerNoteKey = key;
-        config.onChange?.();
+        config.onChange?.({ follow: true });
       }
     },
     refreshPlacement(resolveRect) {

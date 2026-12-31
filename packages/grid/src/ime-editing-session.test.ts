@@ -811,3 +811,58 @@ describe('createImeEditingSession — DD-056: commitEdit / settleAwaitingFinalIn
     expect(t.session.getPhase()).toBe('Navigation');
   });
 });
+
+describe('createImeEditingSession — DD-075: アクティブセルを可視域へ寄せる通知', () => {
+  function setup() {
+    const state = createDocState([insertRows(null, ['r0', 'r1'])]);
+    const follows: boolean[] = [];
+    const session = createImeEditingSession({
+      document: state.port,
+      port: createFakePort().port,
+      submit: () => {},
+      layout: LAYOUT,
+      onChange: ({ follow }) => follows.push(follow),
+    });
+    const last = (run: () => void): boolean | undefined => {
+      follows.length = 0;
+      run();
+      return follows.at(-1);
+    };
+    return { session, last };
+  }
+
+  it('選択中: 移動・クリック・入力の開始では寄せ、フォーカスの出入り・何も起こさないキー・見出しのクリックでは寄せない', () => {
+    const { session, last } = setup();
+    expect(last(() => session.handleEvent({ type: 'pointerdown', target: 'cell', cell: { row: 1, col: 0 } }))).toBe(true);
+    expect(last(() => session.handleEvent({ type: 'blur' }))).toBe(false);
+    expect(last(() => session.handleEvent({ type: 'focus' }))).toBe(false);
+    expect(last(() => session.handleEvent({ type: 'keydown', key: 'Control', isComposing: false }))).toBe(false);
+    expect(last(() => session.handleEvent({ type: 'keyup', key: 'Control', isComposing: false }))).toBe(false);
+    expect(last(() => session.handleEvent({ type: 'pointerdown', target: 'outside' }))).toBe(false);
+    expect(last(() => session.handleEvent({ type: 'keydown', key: 'ArrowUp', isComposing: false }))).toBe(true);
+    expect(last(() => session.handleEvent({ type: 'input', value: 'x', isComposing: false }))).toBe(true);
+  });
+
+  it('編集中: 続けて打つと寄せ、フォーカスが外れての確定と commitEdit では寄せない', () => {
+    const { session, last } = setup();
+    session.handleEvent({ type: 'pointerdown', target: 'cell', cell: { row: 1, col: 0 } });
+    session.handleEvent({ type: 'input', value: 'x', isComposing: false });
+    expect(last(() => session.handleEvent({ type: 'input', value: 'xy', isComposing: false }))).toBe(true);
+    expect(last(() => session.handleEvent({ type: 'blur' }))).toBe(false);
+    expect(session.getPhase()).toBe('Navigation');
+    session.handleEvent({ type: 'input', value: 'z', isComposing: false });
+    expect(last(() => session.commitEdit())).toBe(false);
+    expect(session.getPhase()).toBe('Navigation');
+  });
+
+  it('変換確定の直後に別のマスをクリックしていたら、待っていた移動が決まった時に寄せる', () => {
+    const { session, last } = setup();
+    session.handleEvent({ type: 'pointerdown', target: 'cell', cell: { row: 0, col: 0 } });
+    session.handleEvent({ type: 'compositionstart' });
+    session.handleEvent({ type: 'compositionupdate', data: 'あ' });
+    session.handleEvent({ type: 'compositionend', data: 'あ' });
+    session.handleEvent({ type: 'pointerdown', target: 'cell', cell: { row: 1, col: 0 } });
+    expect(last(() => session.settleAwaitingFinalInput())).toBe(true);
+    expect(session.getActiveCell()).toEqual({ row: 1, col: 0 });
+  });
+});

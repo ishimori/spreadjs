@@ -85,6 +85,21 @@ export function computeMergedEditorPlacement(
   return { rect, clip, visible: clip.width > 0 && clip.height > 0 };
 }
 
+/**
+ * DD-075: スクロールで隠れたセルの textarea を置く矩形（見えないようにして置く）。可視域の外へ置くと、打鍵やフォーカスで
+ * ブラウザーが stage を送ってしまうので、隠れた側の端に収める。セルはあるので、大きさは 0 にしない。
+ */
+export function parkedEditorRect(rect: CellRect, viewportWidth: number, viewportHeight: number): CellRect {
+  const width = Math.max(1, Math.min(rect.width, viewportWidth));
+  const height = Math.max(1, Math.min(rect.height, viewportHeight));
+  return {
+    x: Math.max(0, Math.min(rect.x, viewportWidth - width)),
+    y: Math.max(0, Math.min(rect.y, viewportHeight - height)),
+    width,
+    height,
+  };
+}
+
 /** RC2（DD-052-1）: wrap 列の編集欄が内容に合わせて下へ伸びる上限（8 行相当）。超えたら内部スクロールに切り替える。 */
 export const MAX_WRAP_EDITOR_HEIGHT = 8 * CELL_TEXT_LINE_HEIGHT;
 

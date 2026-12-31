@@ -240,6 +240,11 @@ test('AC3: 範囲選択・コピー・スクロール・列幅リサイズ・lin
       .toBeGreaterThan(0);
 
     // 選択式列の dblclick でドロップダウンは開かない（readOnly 抑止）。
+    // DD-075: 選んだセルが隠れても表は戻らないので、押すセルが見える所へ送り返してから押す。
+    await page.locator('.nsheet-scroller').evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await expect.poll(async () => (await debugCall<sa.CellRect | null>(page, 'cellRectAt', [3, 1]))?.y ?? -1).toBeGreaterThan(0);
     const selRect = (await debugCall<sa.CellRect | null>(page, 'cellRectAt', [3, 1]))!;
     await page.locator('.nsheet-scroller').dblclick({
       position: { x: selRect.x + selRect.width / 2, y: selRect.y + selRect.height / 2 },

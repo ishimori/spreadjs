@@ -176,7 +176,7 @@ export function createEditorWiring(deps: EditorWiringDeps): EditorWiring {
             });
           }
         },
-        onChange: () => {
+        onChange: ({ follow }) => {
           const current = editor;
           if (current === undefined) {
             return;
@@ -191,7 +191,9 @@ export function createEditorWiring(deps: EditorWiringDeps): EditorWiring {
             return;
           }
           cellLock.syncCellLock(); // DD-035 R4 / DD-036 C3: activeCell の列・行に応じて textarea の readOnly 属性を同期（非 composing 時のみ）
-          deps.ensureActiveCellVisible(); // アクティブセルを可視域へ（scrollTop/Left を同期更新しうる）
+          if (follow) {
+            deps.ensureActiveCellVisible(); // アクティブセルを可視域へ（scrollTop/Left を同期更新しうる）
+          }
           // DD-020-1 AC4: activeCell 移動・編集開始で明示レンジを単一選択へ戻す（不変条件は controller が判定）。
           selectionCtrl.syncWithEditor(current.session.getActiveCell(), current.session.getPhase());
           deps.setActiveShadow(current.session.getActiveCell());
