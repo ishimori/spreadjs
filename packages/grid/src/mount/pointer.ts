@@ -22,7 +22,7 @@ import type { ResizeTarget } from '../resize-interaction';
 import type { SelectionController } from '../selection-controller';
 import type { CellLock } from './cell-lock';
 import type { EditBlocked } from './edit-blocked';
-import { AUTO_FIT_MAX_SCAN, HEADER_WIDTH } from './constants';
+import { AUTO_FIT_MAX_SCAN } from './constants';
 import type { DateWiring } from './date-wiring';
 import type { CellHover } from './hover';
 import type { LinkClick } from './link-click';
@@ -34,6 +34,8 @@ export interface PointerDeps {
   readonly scroller: HTMLElement;
   readonly signal: AbortSignal;
   readonly diag: DiagnosticSink;
+  /** 行番号の列の幅（DD-073: 隠した表では 0）。 */
+  readonly headerWidth: number;
   readonly headerHeight: number;
   /** DD-064 K4: 2段の見出しの上の段の高さ（1 段なら 0）。 */
   readonly groupBandHeight: number;
@@ -133,7 +135,7 @@ export function registerPointerInteraction(deps: PointerDeps): void {
       return null;
     }
     const target = resizeHitTest(transform, x, y, {
-      headerWidth: HEADER_WIDTH,
+      headerWidth: deps.headerWidth,
       headerHeight: deps.headerHeight,
       rowCount: sync.view.rowAxis.count(),
       colCount: sync.view.colAxis.count(),
@@ -333,7 +335,7 @@ export function registerPointerInteraction(deps: PointerDeps): void {
 
   /** 非ドラッグ: セル領域はホバー通知とリンク列の cursor、見出しの境界の上でだけ resize カーソル。 */
   function hoverAndCursor(x: number, y: number): void {
-    if (x >= HEADER_WIDTH && y >= deps.headerHeight) {
+    if (x >= deps.headerWidth && y >= deps.headerHeight) {
       const hasLinkColumns = deps.registry()?.hasAnyLinkColumn() === true;
       // RC6（DD-052-5）: セルホバー通知。既存の link 列 cursor 判定と hitTest を共有する（二重計算しない）。
       const transformForHover = deps.currentTransform();

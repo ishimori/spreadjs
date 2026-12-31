@@ -263,6 +263,14 @@ function findPane(panes: readonly PaneRange[], id: PaneId): PaneRange {
   return found;
 }
 
+/**
+ * セルの背景を左の罫線の内側から塗るための余白（CSS px）。DD-073（Codex P2）: 行番号の列を隠した表の左端（x=0）は、上から描き直す
+ * 境界線がないので、ちょうど 1 device px 空けて罫線を残す。ほかの列は従来の値のまま（DPR が 1 を超えると罫線に少し重なる）。
+ */
+function backgroundLeftInset(x: number, dpr: number): number {
+  return x === 0 ? deviceLineWidth(dpr) : deviceLineWidth(dpr) / dpr;
+}
+
 export function createBaseLayer(deps: BaseLayerDeps): BaseLayer {
   const { ctx, store, headerWidth, headerHeight } = deps;
   const colors = deps.colors ?? DEFAULT_BASE_COLORS;
@@ -449,7 +457,7 @@ export function createBaseLayer(deps: BaseLayerDeps): BaseLayer {
     const rect = transform.cellRect(row, col);
     const inset = deviceLineWidth(dpr) / dpr; // 罫線 1 device px を CSS px へ（罫線を上書きしないための余白）
     // patternの隙間まで値背景を保つ。solid/無指定は従来のinsetを維持する。
-    const left = isPatternBorder(deps.columnBorder?.(col)) ? 0 : inset;
+    const left = isPatternBorder(deps.columnBorder?.(col)) ? 0 : backgroundLeftInset(rect.x, dpr);
     const top = isPatternBorder(deps.rowBorder?.(row)) ? 0 : inset;
     const w = rect.width - left;
     const h = rect.height - top;
@@ -788,7 +796,7 @@ export function createBaseLayer(deps: BaseLayerDeps): BaseLayer {
       const row = merge.rowStart;
       const col = merge.colStart;
       const rect = mergedCellRect(transform, merge);
-      const left = isPatternBorder(deps.columnBorder?.(col)) ? 0 : inset;
+      const left = isPatternBorder(deps.columnBorder?.(col)) ? 0 : backgroundLeftInset(rect.x, dpr);
       const top = isPatternBorder(deps.rowBorder?.(row)) ? 0 : inset;
       const width = rect.width - left;
       const height = rect.height - top;

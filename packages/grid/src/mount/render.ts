@@ -25,12 +25,14 @@ import type { VisibleArea } from '../popup-placement';
 import { toPresenceUsers } from '../presence-adapter';
 import type { SelectionController } from '../selection-controller';
 import type { MountBaseLayer } from './base-layer-options';
-import { COL_WIDTH, HEADER_WIDTH } from './constants';
+import { COL_WIDTH } from './constants';
 import type { RebaseState } from './edit-submit';
 import type { MountMerges } from './merges';
 
 export interface RenderDeps {
   readonly scaffold: Pick<GridScaffold, 'stage' | 'baseCanvas' | 'overlayCanvas' | 'scroller' | 'spacer' | 'baseCtx' | 'overlayCtx'>;
+  /** 行番号の列の幅（DD-073: 隠した表では 0）。 */
+  readonly headerWidth: number;
   readonly headerHeight: number;
   readonly frozenRowCount: number;
   readonly frozenColCount: number;
@@ -90,7 +92,7 @@ export interface MountRender {
 
 export function createRender(deps: RenderDeps): MountRender {
   const { stage, baseCanvas, overlayCanvas, scroller, spacer, baseCtx, overlayCtx } = deps.scaffold;
-  const { headerHeight, frozenRowCount, frozenColCount, wrapEnabled, metrics, selectionCtrl, merges } = deps;
+  const { headerWidth, headerHeight, frozenRowCount, frozenColCount, wrapEnabled, metrics, selectionCtrl, merges } = deps;
   let baseLayer: MountBaseLayer | undefined;
   let dpr = normalizeDpr(window.devicePixelRatio);
   let viewportWidth = 0;
@@ -105,7 +107,7 @@ export function createRender(deps: RenderDeps): MountRender {
 
   const overlayLayer = createOverlayLayer({
     ctx: overlayCtx,
-    headerWidth: HEADER_WIDTH,
+    headerWidth,
     headerHeight,
   });
 
@@ -124,7 +126,7 @@ export function createRender(deps: RenderDeps): MountRender {
     return createViewportTransform({
       rowAxis: sync.view.rowAxis,
       colAxis: sync.view.colAxis,
-      headerWidth: HEADER_WIDTH,
+      headerWidth,
       headerHeight,
       frozenRowCount,
       frozenColCount,
@@ -139,7 +141,7 @@ export function createRender(deps: RenderDeps): MountRender {
 
   function placementConfig(): PlacementConfig {
     return {
-      headerWidth: HEADER_WIDTH,
+      headerWidth,
       headerHeight,
       viewportWidth,
       viewportHeight,
@@ -226,7 +228,7 @@ export function createRender(deps: RenderDeps): MountRender {
     // DD-064: 結合の左上なら範囲全体を見せる（範囲が可視域より大きければ上端・左端を優先する）。
     const merge = merges.any() ? merges.current().at(cell.row, cell.col) : undefined;
     const rect = merge !== undefined ? mergedCellRect(transform, merge) : transform.cellRect(cell.row, cell.col);
-    const bodyOriginX = HEADER_WIDTH + transform.frozenWidth();
+    const bodyOriginX = headerWidth + transform.frozenWidth();
     const bodyOriginY = headerHeight + transform.frozenHeight();
     // 固定行/列のセルはスクロール非依存ゆえ追従不要（body セルのみ）。
     // DD-036 C4: 軸指定（scrollToRow=縦のみ / scrollToColumn=横のみ）。既定 'both' は従来と同一挙動。

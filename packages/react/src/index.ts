@@ -103,6 +103,8 @@ export interface NanairoSheetViewCommonProps {
   readonly stringColumns?: readonly string[];
   /** 行操作ショートカットの有効・無効（grid rowOperations・DD-052-3。既定 true）。公開 API 呼び出しは対象外。 */
   readonly rowOperations?: boolean;
+  /** 行番号の列を出すか（grid rowHeaders・DD-073。既定 true）。mount 固定の表示設定（値が変われば開き直す）。 */
+  readonly rowHeaders?: boolean;
   /** 固定行数（grid frozenRowCount・DD-036 C1・既定 1）。 */
   readonly frozenRowCount?: number;
   /** 固定列数（grid frozenColumnCount・DD-036 C1・既定 1）。 */
@@ -356,6 +358,8 @@ function mountKeyOf(props: NanairoSheetViewProps): string {
     stringColumns: props.stringColumns === undefined ? null : [...props.stringColumns].sort(),
     // DD-052-3: rowOperations は素の boolean（真偽が変われば remount）。
     rowOperations: props.rowOperations ?? null,
+    // DD-073: rowHeaders も素の boolean。省略と true は同じ表なので開き直さない。
+    rowHeaders: props.rowHeaders ?? true,
     // DD-036: 行 readOnly は集合＝ソート。固定行列数は素の数値。列背景 Record はキー順非依存で正準化。
     readOnlyRows: props.readOnlyRows === undefined ? null : [...props.readOnlyRows].sort(),
     frozenRowCount: props.frozenRowCount ?? null,
@@ -434,6 +438,7 @@ function toMountOptions(
     // DD-052-2/3: 未指定は渡さない（grid 側で未指定＝現行挙動）。
     stringColumns: props.stringColumns,
     rowOperations: props.rowOperations,
+    rowHeaders: props.rowHeaders,
     // DD-036: 固定行列数・列背景・行 readOnly（未指定は渡さない＝grid 側で未指定＝現行挙動）。
     readOnlyRows: props.readOnlyRows,
     frozenRowCount: props.frozenRowCount,

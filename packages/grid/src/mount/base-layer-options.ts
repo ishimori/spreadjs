@@ -16,12 +16,13 @@ import type { CompiledColumnBackgrounds, CompiledColumnFormats, CompiledRowBackg
 import type { GridBackend } from '../grid-backend';
 import type { HeaderMarkStore } from '../header-marks';
 import type { GridCellStatusColors } from '../index';
-import { HEADER_WIDTH } from './constants';
 
 export type MountBaseLayer = ReturnType<typeof createBaseLayer>;
 
 export interface BaseLayerConfig {
   readonly ctx: CanvasRenderingContext2D;
+  /** 行番号の列の幅（DD-073: 隠した表では 0）。 */
+  readonly headerWidth: number;
   readonly headerHeight: number;
   /** DD-064 K4: 2段の見出しの上の段の高さ（1 段なら 0）。 */
   readonly groupBandHeight: number;
@@ -103,7 +104,7 @@ export function createMountBaseLayer(backend: GridBackend, cfg: BaseLayerConfig)
   return createBaseLayer({
     ctx: cfg.ctx,
     store: backend.view.store,
-    headerWidth: HEADER_WIDTH,
+    headerWidth: cfg.headerWidth,
     headerHeight: cfg.headerHeight,
     // DD-064: 結合範囲（直前の描画の前に張ったもの）と 2段の見出し。どちらも無ければ追加の描画ゼロ。
     mergedRanges: cfg.currentMerges,

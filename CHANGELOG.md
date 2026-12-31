@@ -43,6 +43,14 @@
 
 ## [Unreleased]
 
+DD-073（行番号の列を隠す・cocomicare-shift のシフト表から）。
+
+### Added
+
+- **行番号の列を隠す設定 `rowHeaders`（grid・react・DD-073）**: `rowHeaders: false` で左端の行番号の列（52px）を列ごと無くし、最初の列を
+  左端から始める。既定は `true` で、省略した表の見え方と座標は変わらない。両モード共通・mount 時固定（React は値が変われば開き直す）・
+  view-local。隠した表では行の高さをドラッグで変えられない（`rowHeights` での指定と自動の行高は効く）
+
 ## [0.1.0-alpha.26] - 2026-12-30
 
 DD-072（表の文字を ClearType で描く・cocomicare-shift の指摘から）。

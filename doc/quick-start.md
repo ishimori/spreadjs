@@ -699,6 +699,19 @@ grid.subscribe((event) => {
 - `setHiddenColumns([])` で全部見せる（元の幅に戻る）。保存する列幅（`layout` の `columnWidths`）に 0 は入らない。React は prop の値
   （参照）が変わったら setter を呼ぶ（memo 化して渡す）
 
+### 行番号の列を隠す（`rowHeaders`・DD-073）
+
+左端の行番号の列（1・2・3…、幅 52px）は `rowHeaders: false` で列ごと無くせる（既定 `true`・両モード共通・mount 時固定・view-local）。
+最初の列が左端から始まり、空いた幅を本体の列に使える。
+
+```ts
+const grid = mount({ container }, { mode: 'standalone', columnOrder, initialData, rowHeaders: false });
+```
+
+- 隠した表では、行の高さをドラッグで変えられない（つかむ所が行番号の列にしかないため）。`rowHeights` での指定と、折り返し列の自動の行高は効く
+- 列の見出し（上の帯）は残る。固定列・結合・罫線・列幅のドラッグなどの設定と操作は変わらない
+- 列幅の合計を表の幅に合わせて計算している consumer は、行番号の列の 52px を引かないようにする
+
 ### 見せる行と並び（`setRowView`・`visibleRowIds`・DD-070-8）
 
 表を作り直さずに並べ替える・絞り込む（view-local）。比べ方・条件は consumer が持ち、`getRows` で読んだ値から行 ID の並びを作って渡す。
@@ -834,7 +847,7 @@ export function OrderGrid() {
 - **props の変更契約（3 分類）**:
   - **識別系**（`mode`/`serverUrl`/`columnOrder`/`wrapColumns`/`documentId`/`displayName`/`clientId`、列スキーマ、
     `frozenRowCount`/`frozenColumnCount`/`columnBackgrounds`/`rowBackgrounds`/`rowBorders`/`columnBorders`/`readOnlyRows`/
-    `stringColumns`/`rowOperations`）の変更は**自動 remount**（destroy→mount）。配列（`columnOrder`/`stringColumns` 等）は
+    `stringColumns`/`rowOperations`/`rowHeaders`）の変更は**自動 remount**（destroy→mount）。配列（`columnOrder`/`stringColumns` 等）は
     **値**で比較するので、毎 render 新しい配列リテラルを渡しても内容が同じなら remount しない（安定参照が理想だが
     Facade が吸収する）。
   - **初期値系**（`initialData`/`initialColumnWidths`/`initialRowHeights`）は**初回 mount のみ**有効。mount 後の変更は

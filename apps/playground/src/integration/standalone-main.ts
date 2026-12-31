@@ -261,6 +261,8 @@ const readOnly = searchParams.get('readonly') === '1';
 const readOnlyColumns = (searchParams.get('readonlycols') ?? '').split(',').filter((c) => c !== '');
 // RC14（DD-052-3）: 行操作ショートカットの有効・無効を URL で指定できる（E2E 用）。例: `?rowops=0`（既定は有効＝1）。
 const rowOperations = searchParams.get('rowops') === '0' ? false : undefined;
+// DD-073: 行番号の列を隠す（E2E 用）。例: `?rowheaders=0`（既定は出す）。
+const rowHeaders = searchParams.get('rowheaders') === '0' ? false : undefined;
 // RC12（DD-052-2）: 文字列として保つ列を URL で指定できる（E2E 用・main.ts と同方式・例 `?stringCol=col-a`）。
 const stringColParam = searchParams.get('stringCol');
 const stringColumns = stringColParam !== null && stringColParam !== '' ? stringColParam.split(',') : undefined;
@@ -456,6 +458,7 @@ const handle: StandaloneHandle = {
         ...(readOnlyColumns.length > 0 ? { readOnlyColumns } : {}),
         ...(readOnlyRows.length > 0 ? { readOnlyRows } : {}),
         ...(rowOperations !== undefined ? { rowOperations } : {}),
+        ...(rowHeaders !== undefined ? { rowHeaders } : {}),
         ...(stringColumns !== undefined ? { stringColumns } : {}),
         ...(frozenRowCount !== undefined ? { frozenRowCount } : {}),
         ...(frozenColumnCount !== undefined ? { frozenColumnCount } : {}),

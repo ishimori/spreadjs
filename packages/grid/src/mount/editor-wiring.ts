@@ -19,7 +19,7 @@ import type { IntegrationEditor } from '../integration-editor';
 import type { VisibleArea } from '../popup-placement';
 import type { SelectionController } from '../selection-controller';
 import type { CellLock } from './cell-lock';
-import { COL_WIDTH, HEADER_WIDTH, ROW_HEIGHT } from './constants';
+import { COL_WIDTH, ROW_HEIGHT } from './constants';
 import type { CellValidationSource } from './constants';
 import type { DateWiring } from './date-wiring';
 import type { EditCommands } from './edit-commands';
@@ -36,6 +36,8 @@ export interface EditorWiringDeps {
   readonly host: HTMLElement;
   readonly diag: DiagnosticSink;
   readonly isStandalone: boolean;
+  /** 行番号の列の幅（DD-073: 隠した表では 0）。 */
+  readonly headerWidth: number;
   readonly headerHeight: number;
   readonly wrapColumnStrings: ReadonlySet<string>;
   readonly stringColumnStrings: ReadonlySet<string>;
@@ -117,7 +119,7 @@ export function createEditorWiring(deps: EditorWiringDeps): EditorWiring {
         get columnCount() {
           return backend.view.colAxis.count();
         },
-        rowHeaderWidth: HEADER_WIDTH,
+        rowHeaderWidth: deps.headerWidth,
         columnHeaderHeight: deps.headerHeight,
         cellWidth: COL_WIDTH,
         cellHeight: ROW_HEIGHT,

@@ -41,7 +41,7 @@ import type {
   GridStandaloneData,
   GridStandaloneRow,
 } from './index';
-import { HEADER_HEIGHT } from './mount/constants';
+import { HEADER_HEIGHT, HEADER_WIDTH } from './mount/constants';
 import { createDebugApi } from './mount/debug-api';
 import { createEvents } from './mount/events';
 import { createCellLock } from './mount/cell-lock';
@@ -92,6 +92,8 @@ export function createGridController(target: GridMountTarget, options: GridMount
   const stringColumnStrings = new Set<string>(stringColumns);
   // RC14（DD-052-3）: 行操作ショートカット自体の有効・無効（既定 true）。公開 API insertRows/deleteRows は対象外。
   const rowOperationsEnabled = options.rowOperations ?? true;
+  // DD-073: 行番号の列を隠した表は幅 0 として同じ座標計算に通す。false のときだけ隠す。mount 時固定。
+  const headerWidth = options.rowHeaders === false ? 0 : HEADER_WIDTH;
   // DD-064 K4: 2段の見出し（columnGroups が 1 件以上なら上の段 HEADER_HEIGHT＋下の段 HEADER_HEIGHT）。mount 時固定。
   // 形の検査は列の並びが分かる boot で行う（不正なら配線しない）ので、ここでは件数だけで高さを決める。
   const groupBandHeight = Array.isArray(options.columnGroups) && options.columnGroups.length > 0 ? HEADER_HEIGHT : 0;
@@ -308,6 +310,7 @@ export function createGridController(target: GridMountTarget, options: GridMount
   // ---- 描画（区画⑨・mount/render.ts・base-layer-options.ts）----
   const render = createRender({
     scaffold,
+    headerWidth,
     headerHeight,
     frozenRowCount,
     frozenColCount,
@@ -321,6 +324,7 @@ export function createGridController(target: GridMountTarget, options: GridMount
     createBaseLayer: (backend) =>
       createMountBaseLayer(backend, {
         ctx: baseCtx,
+        headerWidth,
         headerHeight,
         groupBandHeight,
         frozenColCount,
@@ -439,6 +443,7 @@ export function createGridController(target: GridMountTarget, options: GridMount
     hiddenColumns,
     rowViewSwitch,
     isStandalone,
+    headerWidth,
     headerHeight,
     wrapColumnStrings,
     stringColumnStrings,
@@ -486,6 +491,7 @@ export function createGridController(target: GridMountTarget, options: GridMount
     scroller,
     signal,
     diag,
+    headerWidth,
     headerHeight,
     groupBandHeight,
     wrapEnabled,

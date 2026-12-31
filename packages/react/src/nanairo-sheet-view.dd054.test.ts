@@ -117,6 +117,20 @@ describe('DD-054 stringColumns・rowOperations は識別系（AC3）', () => {
   });
 });
 
+describe('DD-073 rowHeaders の写像と識別', () => {
+  it('grid の同名オプションへ写し、省略と true では開き直さず、false にすると開き直す', () => {
+    const { rerender } = render(createElement(NanairoSheetView, standaloneProps()));
+    expect(h.instances[0]!.options.rowHeaders).toBeUndefined();
+
+    rerender(createElement(NanairoSheetView, standaloneProps({ rowHeaders: true })));
+    expect(h.instances).toHaveLength(1);
+
+    rerender(createElement(NanairoSheetView, standaloneProps({ rowHeaders: false })));
+    expect(h.instances).toHaveLength(2);
+    expect(h.instances[1]!.options.rowHeaders).toBe(false);
+  });
+});
+
 describe('DD-054 ref handle の setRows（AC4）', () => {
   it('setRows が GridInstance.setRows へ引数そのままで直結する', () => {
     const ref = createRef<NanairoSheetViewHandle>();

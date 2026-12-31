@@ -22,7 +22,7 @@ const HEADER_HEIGHT = 24;
 const COL_WIDTH = 80;
 const ROW_HEIGHT = 22;
 
-function makeTransform(cols: number, rows: number, viewportWidth = 800, viewportHeight = 600): ViewportTransform {
+function makeTransform(cols: number, rows: number, viewportWidth = 800, viewportHeight = 600, headerWidth = HEADER_WIDTH): ViewportTransform {
   const colAxis = createAxis({
     ids: Array.from({ length: cols }, (_, i) => createColumnId(`col-${i}`)),
     defaultSize: COL_WIDTH,
@@ -34,7 +34,7 @@ function makeTransform(cols: number, rows: number, viewportWidth = 800, viewport
   return createViewportTransform({
     rowAxis,
     colAxis,
-    headerWidth: HEADER_WIDTH,
+    headerWidth,
     headerHeight: HEADER_HEIGHT,
     frozenRowCount: 1,
     frozenColCount: 1,
@@ -60,6 +60,19 @@ describe('clampColumnWidth / clampRowHeight（D3 クランプ）', () => {
     expect(clampRowHeight(4)).toBe(ROW_MIN_HEIGHT);
     expect(clampRowHeight(40)).toBe(40);
     expect(clampRowHeight(9999)).toBe(ROW_MAX_HEIGHT);
+  });
+});
+
+describe('DD-073 行番号の列を隠した表（headerWidth=0）の境界', () => {
+  const t = makeTransform(6, 6, 800, 600, 0);
+  const hidden = { ...cfg, headerWidth: 0 };
+  it('左端で行の境界に合わせても、行の高さの対象にならない', () => {
+    expect(resizeHitTest(t, 0, HEADER_HEIGHT + ROW_HEIGHT, hidden)).toBeNull();
+    expect(resizeHitTest(t, 2, HEADER_HEIGHT + 2 * ROW_HEIGHT - 1, hidden)).toBeNull();
+  });
+  it('列の境界は掴める。左端は掴む相手の列がないので対象にならない', () => {
+    expect(resizeHitTest(t, COL_WIDTH - 2, 12, hidden)).toEqual({ axis: 'column', index: 0 });
+    expect(resizeHitTest(t, 0, 12, hidden)).toBeNull();
   });
 });
 

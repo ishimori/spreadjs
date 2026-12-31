@@ -621,6 +621,12 @@ export interface GridCommonMountOptions {
    */
   readonly rowOperations?: boolean;
   /**
+   * 行番号の列（左端の 1・2・3…）を出すか（Experimental 0.x・DD-073）。既定 `true`。`false` にすると列ごと無くなり、最初の列が
+   * 左端から始まる。行の高さのドラッグは行番号の列でつかむので、隠した表ではできない（`rowHeights` での指定と自動の行高は効く）。
+   * 両モード共通・mount 時固定・**view-local**（文書状態にも `layout` イベントにも入れない）。列の見出し（上の帯）は残る。
+   */
+  readonly rowHeaders?: boolean;
+  /**
    * 固定行数（先頭 n 行・Experimental 0.x・DD-036 C1）。既定 1（＝DD-036 以前の固定値と完全一致）。`0` で固定なし。
    * 両モード共通・mount 時固定・**view-local**（文書状態にしない＝設定が異なるクライアントは異なる見え方をする）。
    * 0 以上の整数以外は診断 warn（code=`frozen-count-invalid`）を出して既定 1 へ倒す（mount は成功する）。

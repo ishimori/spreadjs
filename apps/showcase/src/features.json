@@ -220,6 +220,14 @@
       "meta": "hiddenColumns / setHiddenColumns ／ unit＋実ブラウザーE2E 検証済み"
     },
     {
+      "id": "row-headers",
+      "title": "行番号の列を隠す",
+      "status": "available",
+      "summary": "左端の行番号の列（1・2・3…）を列ごと無くし、空いた幅を本体の列に使えます。1か月の31日を横に送らずに見せたい表など、行番号に意味がない表に向きます。固定列・結合・罫線・列幅の変更はそのまま使えます。隠した表では、行の高さはドラッグではなく設定で決めます。",
+      "source": "DD-073",
+      "meta": "rowHeaders ／ unit＋実ブラウザーE2E 検証済み（単独・共同編集）"
+    },
+    {
       "id": "row-view",
       "title": "見せる行と並び（並べ替え・絞り込みの反映）",
       "status": "available",

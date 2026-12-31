@@ -458,6 +458,8 @@ const instance = mount(
     ...(readOnly ? { readOnly: true } : {}),
     ...(readOnlyColumns.length > 0 ? { readOnlyColumns } : {}),
     ...(readOnlyRows.length > 0 ? { readOnlyRows } : {}),
+    // DD-073: 行番号の列を隠す（E2E 用・`?rowheaders=0`）。
+    ...(params.get('rowheaders') === '0' ? { rowHeaders: false } : {}),
     ...(frozenRowCount !== undefined ? { frozenRowCount } : {}),
     ...(frozenColumnCount !== undefined ? { frozenColumnCount } : {}),
     ...(columnBackgrounds !== undefined ? { columnBackgrounds } : {}),
@@ -493,7 +495,7 @@ if (params.get('perf') === '1') {
   const scroller = stage.querySelector('.nsheet-scroller');
   if (scroller instanceof HTMLDivElement) {
     void import('./perf-capture').then((m) => {
-      m.installPerfCapture(scroller, stage);
+      m.installPerfCapture(scroller, stage, params.get('rowheaders') === '0' ? 0 : 52);
     });
   }
 }

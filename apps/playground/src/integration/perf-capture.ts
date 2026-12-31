@@ -62,7 +62,7 @@ const raf = (): Promise<number> => new Promise((r) => requestAnimationFrame((t) 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /** `?perf=1` のとき main.ts から呼ばれる。window.__cg6Run(durationMs) を公開する。 */
-export function installPerfCapture(scroller: HTMLDivElement, stage: HTMLElement): void {
+export function installPerfCapture(scroller: HTMLDivElement, stage: HTMLElement, headerWidth: number): void {
   async function measureScrollFrames(scrollMs: number): Promise<number[]> {
     // 自動スクロール（下→上ループ）で frame 間隔を測る。grid の masterLoop が scroll で再描画する。
     const frames: number[] = [];
@@ -123,14 +123,13 @@ export function installPerfCapture(scroller: HTMLDivElement, stage: HTMLElement)
   }
 
   function estimateVisibleCellCount(): number {
-    // ヘッダー/セル寸法は Facade 既定（HEADER 52x24・COL 80・ROW 22）。overscan（縦0.6vh・横3列）込みで概算。
+    // ヘッダー/セル寸法は Facade 既定（HEADER 52x24・COL 80・ROW 22。行番号の列を隠した表は幅 0・DD-073）。overscan（縦0.6vh・横3列）込みで概算。
     const vw = scroller.clientWidth;
     const vh = scroller.clientHeight;
-    const HEADER_W = 52;
     const HEADER_H = 24;
     const COL_W = 80;
     const ROW_H = 22;
-    const bodyW = Math.max(0, vw - HEADER_W);
+    const bodyW = Math.max(0, vw - headerWidth);
     const bodyH = Math.max(0, vh - HEADER_H);
     const visCols = Math.ceil(bodyW / COL_W) + 3 * 2; // overscanX = 3 列（両側）
     const visRows = Math.ceil(bodyH / ROW_H) + Math.ceil((vh * 0.6) / ROW_H) * 2; // overscanY = 0.6vh（両側）

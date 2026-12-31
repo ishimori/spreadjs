@@ -343,6 +343,11 @@ export function createHeaderLayer(deps: HeaderLayerDeps): { draw(frame: FrameVie
       }
       ctx.restore();
 
+      // DD-073: 行番号の列を隠した表（幅 0）は、番号・左上の角・見出しから下まで通る境界線を描かない（線だけが左端に残るのを防ぐ）。
+      if (headerWidth <= 0) {
+        return;
+      }
+
       // 行番号ヘッダー（左帯）。
       ctx.save();
       ctx.beginPath();
