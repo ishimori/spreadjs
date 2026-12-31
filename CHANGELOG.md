@@ -6,13 +6,14 @@
 
 - **成熟度**: Stage 1 は **Experimental `0.x`**。Facade（`grid` / `server-hono`）だけが consumer 公開面。長期後方互換は**非保証**。
 - **破壊的変更**: `0.x` では破壊的変更を許すが、**必ず本 CHANGELOG に記録**する（サイレント破壊の禁止）。「破壊的変更」節に列挙する。
-- **バージョン検出**: package 版（現行 `0.1.0-alpha.28`）と API 版（`GRID_API_VERSION` / `SERVER_HONO_API_VERSION` = `0.1.0-experimental`）の
+- **バージョン検出**: package 版（現行 `0.1.0-alpha.29`）と API 版（`GRID_API_VERSION` / `SERVER_HONO_API_VERSION` = `0.1.0-experimental`）の
   両方で検出可能にする。**API 版は公開シグネチャの契約版**、**package 版は配布物の版**で、対応を本 CHANGELOG に記録する。
 - **配布**: pack tarball closure 方式（決定事項A・ADR-0015）。`scripts/release/build-release.sh` が 10 tarball＋manifest（版数・sha256・
   生成コミット・channel）を生成する。channel は `alpha`（registry 非経由のため dist-tag 相当を manifest 表記で代替）。
 
 | package 版 | channel | API 版（grid / server-hono） | 備考 |
 |---|---|---|---|
+| `0.1.0-alpha.29` | `alpha` | `0.1.0-experimental` | DD-075。選んだマスがスクロールで隠れると、表が戻り、キー操作が効かなくなる問題を修正。公開 API は変わらない |
 | `0.1.0-alpha.28` | `alpha` | `0.1.0-experimental` | DD-074。表示スケールが 100% を超えたときに、色のついたマスの罫線が薄くなる・にじむ問題を修正。公開 API は変わらない |
 | `0.1.0-alpha.27` | `alpha` | `0.1.0-experimental` | DD-073（cocomicare-shift）。左端の行番号の列を隠す設定 `rowHeaders`（既定 `true`）。プロトコルは変わらない |
 | `0.1.0-alpha.26` | `alpha` | `0.1.0-experimental` | DD-072（cocomicare-shift）。表の文字を同じ画面の DOM の文字と同じ描き方（Windows では ClearType）にする。公開 API・プロトコルは変わらない |
@@ -44,6 +45,10 @@
 | `0.1.0-alpha.0` | `alpha` | `0.1.0-experimental` | 初回 Alpha 配布（DD-017） |
 
 ## [Unreleased]
+
+## [0.1.0-alpha.29] - 2026-12-31
+
+DD-075（選んだマスが隠れたときの表の位置とキー操作）。
 
 ### Fixed
 
