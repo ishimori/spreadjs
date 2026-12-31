@@ -75,6 +75,31 @@ async function countColor(page: Page, rect: sa.CellRect, target: [number, number
   );
 }
 
+/** base canvas の矩形（CSS px）の画素。直前の変更が描かれるのを待ってから読む。 */
+async function cellPixels(page: Page, rect: sa.CellRect): Promise<number[]> {
+  return page.evaluate(async (r: sa.CellRect) => {
+    for (let i = 0; i < 2; i += 1) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    const canvas = document.querySelectorAll('.nsheet-stage canvas')[0] as HTMLCanvasElement;
+    const d = window.devicePixelRatio;
+    return Array.from(canvas.getContext('2d')!.getImageData(r.x * d, r.y * d, r.width * d, r.height * d).data);
+  }, rect);
+}
+
+/** 前に読んだ画素と違う画素の数。 */
+async function changedPixels(page: Page, rect: sa.CellRect, before: number[]): Promise<number> {
+  const now = await cellPixels(page, rect);
+  expect(now).toHaveLength(before.length);
+  let count = 0;
+  for (let i = 0; i < now.length; i += 4) {
+    if ([0, 1, 2, 3].some((k) => now[i + k] !== before[i + k])) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 async function lastHover(page: Page): Promise<Record<string, unknown> | undefined> {
   return (await sa.events(page)).filter((e) => e.type === 'cell-hover').at(-1) as Record<string, unknown> | undefined;
 }
@@ -101,12 +126,13 @@ test('setRows の cellStatus が枠＋薄い背景で描かれ、cells だけの
     await sa.selectCell(page, 10, 0); // 選択枠を検査対象のセルから外す
     const undoBefore = await sa.undoDepth(page);
     const commitsBefore = (await sa.events(page)).filter((e) => e.type === 'cell-commit').length;
+    const errorCell = (await sa.cellRectAt(page, 2, 1))!;
+    const beforeStatus = await cellPixels(page, errorCell);
 
     await setRows(page, [
       { rowId: 'r2', cellStatus: { [colB]: { level: 'error', message: '8桁を超えています' } } },
       { rowId: 'r3', cellStatus: { [colC]: { level: 'warning', message: '空欄です' } } }, // 空のセル
     ]);
-    const errorCell = (await sa.cellRectAt(page, 2, 1))!;
     const warningCell = (await sa.cellRectAt(page, 3, 2))!;
     const plainCell = (await sa.cellRectAt(page, 2, 2))!;
 
@@ -135,10 +161,11 @@ test('setRows の cellStatus が枠＋薄い背景で描かれ、cells だけの
     await expect.poll(async () => sa.displayCell(page, 'r2', 'col-a')).toBe('小計');
     expect(await countColor(page, errorCell, ERROR_FRAME), 'cells だけの更新では状態が残る').toBeGreaterThan(100);
 
-    // {} で消える（AC2）。
+    // {} で消える（AC2）。色の画素数では見ない: ClearType の文字の縁が薄赤に近い色になり、消えていても 0 にならない（Linux の CI）。
     await setRows(page, [{ rowId: 'r2', cellStatus: {} }]);
-    await expect.poll(async () => countColor(page, errorCell, ERROR_FRAME), { message: '{} で消える' }).toBe(0);
-    expect(await countColor(page, errorCell, ERROR_BG)).toBe(0);
+    await expect
+      .poll(async () => changedPixels(page, errorCell, beforeStatus), { message: '{} で枠も背景も消え、付ける前の絵に戻る' })
+      .toBe(0);
     expect(await countColor(page, warningCell, WARNING_FRAME), '他の行の状態は残る').toBeGreaterThan(100);
   } finally {
     await context.close();
